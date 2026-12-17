@@ -1,0 +1,47 @@
+
+name: Deploy PAPILUNE
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'papilune-redesign.zip'
+      - '.github/workflows/deploy.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Extract website
+        run: |
+          mkdir -p site
+          unzip -q papilune-redesign.zip -d site
+          test -f site/papilune.com/index.html
+          test -d site/papilune.com/assets
+          touch site/papilune.com/.nojekyll
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: site/papilune.com
+
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
